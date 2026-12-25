@@ -14,13 +14,14 @@
         <div class="brand-badge">084502 南崗國中</div>
         <div>
           <h1>115 年國中教育會考 KIDMAP 迷思概念診斷平台</h1>
-          <p>整合 6 科 235 題迷思誘答分布、本校通過率與 115 會考原題試卷（含英聽原音）</p>
+          <p>整合 6 科 235 題迷思誘答分布、108 課綱單元回推、本校通過率與 115 原題試卷（含英聽原音）</p>
         </div>
       </div>
       <div class="header-actions">
+        <button class="btn btn-teal" id="btnUnits">🧭 各等級單元回推</button>
         <button class="btn btn-ghost" id="btnTrends">📊 本校三年能力趨勢</button>
-        <button class="btn btn-ghost" id="btnGuide">❓ KIDMAP 判讀小卡</button>
-        <button class="btn btn-amber" id="btnPlc">🖨️ 產出領域共備單</button>
+        <button class="btn btn-ghost" id="btnGuide">❓ 判讀小卡</button>
+        <button class="btn btn-amber" id="btnPlc">🖨️ 領域共備單</button>
       </div>
     </div>
   </header>
@@ -37,6 +38,7 @@
       <div class="controls-row">
         <div class="tier-group" id="tierGroup"></div>
         <div class="filter-inputs">
+          <select id="unitSelect" aria-label="單元主題篩選"></select>
           <select id="abilitySelect" aria-label="分項能力篩選"></select>
           <select id="sortSelect" aria-label="排序方式">
             <option value="misDesc">排序：迷思比例由高到低</option>
@@ -44,7 +46,7 @@
             <option value="diffCtyAsc">排序：南崗低於縣市最多</option>
             <option value="qAsc">排序：依題號順序</option>
           </select>
-          <input type="search" id="searchInput" placeholder="搜尋題號或評量目標..." />
+          <input type="search" id="searchInput" placeholder="搜尋題號、單元或評量目標..." />
         </div>
       </div>
       <div class="controls-row">
@@ -79,6 +81,17 @@
 
     <p class="footer-note" id="footerNote"></p>
   </main>
+
+  <!-- Modal: Unit / Curriculum Concept Traceback by Tier -->
+  <div class="modal-backdrop" id="unitModal">
+    <div class="modal-card" style="max-width:1160px">
+      <div class="modal-head no-print">
+        <h2>🧭 各等級迷思 → 108 課綱單元／主題回推診斷</h2>
+        <button class="close-btn" aria-label="關閉">×</button>
+      </div>
+      <div id="unitModalBody"></div>
+    </div>
+  </div>
 
   <!-- Modal: 3-Year School Ability Trends -->
   <div class="modal-backdrop" id="trendModal">
@@ -117,7 +130,7 @@
           <tr>
             <td style="color:#dc2626;font-weight:800;background:#fff5f5">★ 迷思（最關鍵）</td>
             <td style="text-align:left">學生能力明明夠（預期答對），實際卻答錯！</td>
-            <td style="text-align:left"><strong>教學 ROI 最高！</strong>查看最大誘答選項，揪出觀念盲點即可快速提分。</td>
+            <td style="text-align:left"><strong>教學 CP 值最高！</strong>查看最大誘答選項，揪出觀念盲點即可快速提分。</td>
           </tr>
           <tr>
             <td style="color:#059669;font-weight:800">合理對</td>

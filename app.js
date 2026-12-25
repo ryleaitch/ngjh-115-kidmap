@@ -5,11 +5,11 @@
     return;
   }
 
-  // App State
   const state = {
     subjectId: DATA.subjects[0].id,
     tier: "全體",
     quickFilter: "all",
+    unit: "all",
     ability: "all",
     search: "",
     sortBy: "misDesc",
@@ -17,12 +17,12 @@
     viewingPageOffset: 0
   };
 
-  // DOM refs
   const els = {
     subjectTabs: document.getElementById("subjectTabs"),
     kpiGrid: document.getElementById("kpiGrid"),
     tierGroup: document.getElementById("tierGroup"),
     chipGroup: document.getElementById("chipGroup"),
+    unitSelect: document.getElementById("unitSelect"),
     abilitySelect: document.getElementById("abilitySelect"),
     sortSelect: document.getElementById("sortSelect"),
     searchInput: document.getElementById("searchInput"),
@@ -30,6 +30,8 @@
     questionList: document.getElementById("questionList"),
     detailPanel: document.getElementById("detailPanel"),
     footerNote: document.getElementById("footerNote"),
+    unitModal: document.getElementById("unitModal"),
+    unitModalBody: document.getElementById("unitModalBody"),
     trendModal: document.getElementById("trendModal"),
     trendBody: document.getElementById("trendBody"),
     guideModal: document.getElementById("guideModal"),
@@ -50,6 +52,7 @@
     let list = subj.questions.filter(q => {
       const g = q.groups[state.tier];
       if (!g) return false;
+      if (state.unit !== "all" && q.unit !== state.unit) return false;
       if (state.ability !== "all" && q.ability !== state.ability) return false;
       if (state.quickFilter === "highMis" && g.misPct < 20) return false;
       if (state.quickFilter === "concentrated" && g.pattern !== "集中型迷思") return false;
@@ -57,7 +60,7 @@
       if (state.quickFilter === "belowCounty" && (q.diffCty === null || q.diffCty >= 0)) return false;
       if (state.search.trim()) {
         const kw = state.search.trim().toLowerCase();
-        const hay = `q${q.q} 第${q.q}題 ${q.ability} ${q.objective}`.toLowerCase();
+        const hay = `q${q.q} 第${q.q}題 ${q.unit || ""} ${q.subDomain || ""} ${q.basis || ""} ${q.ability} ${q.objective}`.toLowerCase();
         if (!hay.includes(kw)) return false;
       }
       return true;
@@ -110,18 +113,18 @@
     if (g.pattern === "集中型迷思") {
       return {
         cls: "red",
-        html: `<strong>🔥 高度集中誘答（教學 ROI 最高！）：</strong>【${state.tier}】群組有 <strong>${g.misPct}%（${g.misN}人）</strong> 能力達標卻答錯，且高達 <strong>${g.topDistPct}%</strong> 一面倒誤選 <strong>(${g.topDistOpt})</strong>！<br>👉 <strong>建議場域：</strong>${tierHint}。課堂上建議直接帶學生做「錯誤選項辨析」，讓學生說出「為什麼 (${g.topDistOpt}) 是錯的」，點破單一盲點即可快速提分。`
+        html: `<strong>🔥 高度集中誘答（教學 CP 值最高！）：</strong>【${state.tier}】群組有 <strong>${g.misPct}%（${g.misN}人）</strong> 能力達標卻答錯，且高達 <strong>${g.topDistPct}%</strong> 一面倒誤選 <strong>(${g.topDistOpt})</strong>！<br>👉 <strong>建議場域：</strong>${tierHint}。課堂上建議直接帶學生做「錯誤選項辨析」，讓學生說出「為什麼 (${g.topDistOpt}) 是錯的」，點破單一盲點即可快速提分。`
       };
     }
     if (g.pattern === "次集中型") {
       return {
         cls: "amber",
-        html: `<strong>⚠ 明顯誘答傾向：</strong>【${state.tier}】群組有 <strong>${g.misPct}%（${g.misN}人）</strong> 出現迷思，以誤選 <strong>(${g.topDistOpt})（${g.topDistPct}%）</strong> 最多。<br>👉 <strong>建議場域：</strong>${tierHint}。可搭配原題檢視學生在「${q.ability}」上的概念混淆點。`
+        html: `<strong>⚠ 明顯誘答傾向：</strong>【${state.tier}】群組有 <strong>${g.misPct}%（${g.misN}人）</strong> 出現迷思，以誤選 <strong>(${g.topDistOpt})（${g.topDistPct}%）</strong> 最多。<br>👉 <strong>建議場域：</strong>${tierHint}。可搭配原題檢視學生在「${q.unit || q.ability}」上的概念混淆點。`
       };
     }
     return {
       cls: "",
-      html: `<strong>🧩 分散型猜題特徵：</strong>【${state.tier}】群組迷思比例達 <strong>${g.misPct}%（${g.misN}人）</strong>，但各錯誤選項分布較平均（最高為 (${g.topDistOpt}) ${g.topDistPct}%），顯示學生可能未讀懂題意、關鍵字詞或解題入口而隨機猜答。<br>👉 <strong>建議場域：</strong>${tierHint}。對策應著重強化「${q.ability}」的基礎詞彙／閱讀理解與拆題步驟，而非僅講解單題答案。`
+      html: `<strong>🧩 分散型猜題特徵：</strong>【${state.tier}】群組迷思比例達 <strong>${g.misPct}%（${g.misN}人）</strong>，但各錯誤選項分布較平均（最高為 (${g.topDistOpt}) ${g.topDistPct}%），顯示學生可能未讀懂題意、關鍵字詞或解題入口而隨機猜答。<br>👉 <strong>建議場域：</strong>${tierHint}。對策應著重強化「${q.unit || q.ability}」的基礎詞彙／閱讀理解與拆題步驟。`
     };
   }
 
@@ -138,6 +141,7 @@
         state.subjectId = btn.dataset.id;
         const subj = getSubject();
         if (!subj.groups.includes(state.tier)) state.tier = "全體";
+        state.unit = "all";
         state.ability = "all";
         state.selectedQ = null;
         state.viewingPageOffset = 0;
@@ -146,7 +150,7 @@
     });
   }
 
-  function renderTierAndAbilities() {
+  function renderTierAndFilters() {
     const subj = getSubject();
     const tierDesc = {
       "全體": "全體",
@@ -171,10 +175,32 @@
       });
     });
 
-    // Populate ability dropdown
+    const units = [...new Set(subj.questions.map(q => q.unit).filter(Boolean))];
+    els.unitSelect.innerHTML = `<option value="all">全部單元主題（${units.length}類）</option>` +
+      units.map(u => `<option value="${u}" ${state.unit === u ? "selected" : ""}>${u}</option>`).join("");
+
     const abilities = [...new Set(subj.questions.map(q => q.ability).filter(Boolean))];
-    els.abilitySelect.innerHTML = `<option value="all">全部能力指標（${abilities.length}項）</option>` +
+    els.abilitySelect.innerHTML = `<option value="all">全部分項能力（${abilities.length}項）</option>` +
       abilities.map(ab => `<option value="${ab}" ${state.ability === ab ? "selected" : ""}>${ab}</option>`).join("");
+  }
+
+  function computeUnitStats(subj, tier) {
+    const map = {};
+    for (const q of subj.questions) {
+      const g = q.groups[tier];
+      if (!g) continue;
+      const key = q.unit || "其他";
+      if (!map[key]) map[key] = { unit: key, qs: [], misSum: 0, highCnt: 0, concCnt: 0 };
+      map[key].qs.push({ q: q.q, misPct: g.misPct, misN: g.misN, topOpt: g.topDistOpt, topPct: g.topDistPct, pattern: g.pattern });
+      map[key].misSum += g.misPct;
+      if (g.misPct >= 20) map[key].highCnt++;
+      if (g.pattern === "集中型迷思") map[key].concCnt++;
+    }
+    return Object.values(map).map(u => {
+      u.avgMis = Math.round((u.misSum / u.qs.length) * 10) / 10;
+      u.qs.sort((a, b) => b.misPct - a.misPct);
+      return u;
+    }).sort((a, b) => b.avgMis - a.avgMis);
   }
 
   function renderKPIs() {
@@ -182,7 +208,7 @@
     const allInTier = subj.questions.filter(q => q.groups[state.tier]);
     const highMis = allInTier.filter(q => q.groups[state.tier].misPct >= 20);
     const concentrated = allInTier.filter(q => q.groups[state.tier].pattern === "集中型迷思");
-    const topQ = [...allInTier].sort((a, b) => b.groups[state.tier].misPct - a.groups[state.tier].misPct)[0];
+    const topUnit = computeUnitStats(subj, state.tier)[0];
     const schScore = DATA.meta.school.subjects[subj.name];
 
     const scoreStr = schScore
@@ -195,24 +221,27 @@
       <div class="kpi-card">
         <div class="kpi-label">${subj.name}｜總題數（${state.tier}）</div>
         <div class="kpi-value">${allInTier.length} 題</div>
-        <div class="kpi-sub">本校 115 考生：${DATA.meta.school.examinees} 人</div>
+        <div class="kpi-sub">本校 115 成績：${scoreStr}</div>
       </div>
       <div class="kpi-card red">
         <div class="kpi-label">高迷思警示題（迷思 ≥ 20%）</div>
         <div class="kpi-value">${highMis.length} 題</div>
-        <div class="kpi-sub">最高：${topQ ? `第 ${topQ.q} 題（${topQ.groups[state.tier].misPct}%）` : "無"}</div>
+        <div class="kpi-sub">集中型迷思（單一誘答 ≥ 50%）：${concentrated.length} 題</div>
       </div>
-      <div class="kpi-card amber">
-        <div class="kpi-label">集中型迷思（單一誘答 ≥ 50%）</div>
-        <div class="kpi-value">${concentrated.length} 題</div>
-        <div class="kpi-sub">點破觀念即可快速提分的黃金題</div>
+      <div class="kpi-card amber" style="cursor:pointer" id="kpiTopUnitCard" title="點擊開啟各等級單元回推總覽">
+        <div class="kpi-label">【${state.tier}】最須補強單元主題 ↗</div>
+        <div class="kpi-value" style="font-size:15px;line-height:1.3;padding-top:4px">${topUnit ? topUnit.unit : "—"}</div>
+        <div class="kpi-sub">${topUnit ? `平均迷思 ${topUnit.avgMis}%（代表題 Q${topUnit.qs[0].q}：${topUnit.qs[0].misPct}%）` : ""}</div>
       </div>
-      <div class="kpi-card blue">
-        <div class="kpi-label">南崗國中 115 年本科成績分布</div>
-        <div class="kpi-value" style="font-size:16px;padding-top:6px">${scoreStr}</div>
-        <div class="kpi-sub">點擊上方「本校三年能力趨勢」看長期變化</div>
+      <div class="kpi-card blue" style="cursor:pointer" id="kpiOpenUnitsCard" title="點擊開啟三等級單元對照">
+        <div class="kpi-label">108 課綱單元主題回推</div>
+        <div class="kpi-value" style="font-size:16px;padding-top:6px;color:#0d9488">🧭 查看精／基／待三層弱點 →</div>
+        <div class="kpi-sub">依 108 課綱命題依據自動歸納各程度不熟單元</div>
       </div>
     `;
+
+    document.getElementById("kpiTopUnitCard")?.addEventListener("click", openUnitModal);
+    document.getElementById("kpiOpenUnitsCard")?.addEventListener("click", openUnitModal);
   }
 
   function renderList() {
@@ -243,6 +272,7 @@
           </div>
           <div>
             <div class="q-meta-top">
+              ${q.subDomain ? `<span class="pill pill-unit">${q.subDomain}</span>` : ""}
               ${q.ability ? `<span class="pill pill-ability">${q.ability}</span>` : ""}
               ${patternPill(g.pattern)}
               ${q.audio ? `<span class="pill pill-audio">🎧 音檔</span>` : ""}
@@ -286,9 +316,7 @@
     const g = q.groups[state.tier];
     const diag = buildDiagnosisText(q, g);
 
-    // Build distractor bars for A/B/C/D (+ none/multi if > 0)
-    const opts = ["A", "B", "C", "D"];
-    const distHtml = opts.map(opt => {
+    const distHtml = ["A", "B", "C", "D"].map(opt => {
       const isAns = opt === q.ans;
       const isTop = !isAns && opt === g.topDistOpt && g.misN > 0;
       const pct = g.distPcts[opt] || 0;
@@ -309,7 +337,6 @@
       ? `<div style="font-size:11.5px;color:#64748b;margin-top:4px">另含：未作答 ${g.distCounts.none} 人（${g.distPcts.none}%）、複選 ${g.distCounts.multi} 人（${g.distPcts.multi}%）</div>`
       : "");
 
-    // Compute currently viewed page image
     const targetPage = Math.max(2, Math.min(subj.totalPages, q.page + state.viewingPageOffset));
     const currentImg = `assets/pages/${subj.id}_p${targetPage}.jpg`;
 
@@ -323,6 +350,9 @@
           </div>
           <div class="detail-obj">
             <strong>分項能力：</strong>${q.ability || "—"}　｜　<strong>評量目標：</strong>${q.objective || "—"}
+          </div>
+          <div class="basis-line">
+            📚 <strong>所屬單元主題：</strong>${q.unit || "—"}　｜　<strong>108 課綱依據：</strong>${q.basis || "—"}${q.disc !== null && q.disc !== undefined ? `　｜　<strong>鑑別度：</strong>${q.disc}` : ""}
           </div>
         </div>
       </div>
@@ -404,52 +434,136 @@
       </div>
     `;
 
-    document.getElementById("prevPageBtn")?.addEventListener("click", () => {
-      state.viewingPageOffset--;
-      renderDetail();
-    });
-    document.getElementById("nextPageBtn")?.addEventListener("click", () => {
-      state.viewingPageOffset++;
-      renderDetail();
-    });
-    const openZoom = () => {
-      els.lightboxImg.src = currentImg;
-      els.lightboxModal.classList.add("open");
-    };
+    document.getElementById("prevPageBtn")?.addEventListener("click", () => { state.viewingPageOffset--; renderDetail(); });
+    document.getElementById("nextPageBtn")?.addEventListener("click", () => { state.viewingPageOffset++; renderDetail(); });
+    const openZoom = () => { els.lightboxImg.src = currentImg; els.lightboxModal.classList.add("open"); };
     document.getElementById("zoomImgBtn")?.addEventListener("click", openZoom);
     document.getElementById("examImgWrap")?.addEventListener("click", openZoom);
   }
 
-  // Modal: 3-Year School Ability Trends
+  // NEW Modal: Unit / Concept Traceback by Tier
+  function openUnitModal() {
+    const subj = getSubject();
+    const tiers = [
+      { key: "待加強", cls: "c-tier", title: "待加強組（減 C 優先補強單元）" },
+      { key: "基礎",   cls: "b-tier", title: "基礎組（固 B 升 A 關鍵單元）" },
+      { key: "精熟",   cls: "a-tier", title: "精熟組（衝刺 A++ 排雷單元）" }
+    ].filter(t => subj.groups.includes(t.key));
+
+    const subjBtns = DATA.subjects.map(s => `
+      <button class="chip ${s.id === subj.id ? "active" : ""}" data-modal-subj="${s.id}">${s.name}</button>
+    `).join("");
+
+    const colsHtml = tiers.map(t => {
+      const units = computeUnitStats(subj, t.key);
+      const cards = units.map((u, idx) => {
+        const qPills = u.qs.slice(0, 5).map(item => `
+          <span class="unit-q-pill ${item.misPct >= 20 ? "hot" : ""}" data-jump-tier="${t.key}" data-jump-unit="${u.unit}" data-jump-q="${item.q}" title="點擊直接跳轉檢視第 ${item.q} 題">
+            Q${item.q} (${item.misPct}%)
+          </span>
+        `).join("");
+        return `
+          <div class="unit-card">
+            <div class="unit-card-title">${idx + 1}. ${u.unit}</div>
+            <div class="unit-card-stat">
+              平均迷思 <strong>${u.avgMis}%</strong>｜共 ${u.qs.length} 題｜高迷思(≥20%)：${u.highCnt} 題｜集中誘答：${u.concCnt} 題
+            </div>
+            <div class="unit-q-pills">${qPills}</div>
+            <button class="btn btn-outline btn-sm no-print" data-filter-tier="${t.key}" data-filter-unit="${u.unit}">🔍 篩選此單元全部試題</button>
+          </div>
+        `;
+      }).join("");
+
+      return `
+        <div class="unit-tier-col ${t.cls}">
+          <div class="unit-col-head">${t.title}</div>
+          <div class="unit-col-body">${cards}</div>
+        </div>
+      `;
+    }).join("");
+
+    els.unitModalBody.innerHTML = `
+      <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <span style="font-size:13px;font-weight:700;color:#475569">切換科目：</span>${subjBtns}
+        </div>
+        <button class="btn btn-amber btn-sm" onclick="window.print()">🖨️ 列印本科三層單元診斷表</button>
+      </div>
+      <div id="unitPrintArea">
+        <p style="font-size:13px;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;padding:8px 12px;border-radius:8px">
+          <strong>【${subj.name}】各等級薄弱單元回推說明：</strong>系統依據 115 會考官方「108 課綱學習內容代碼」，將各等級學生的迷思百分比彙整回推至所屬單元主題（依平均迷思％由高到低排序）。<strong>點選任一題號膠囊或「篩選此單元」即可直接對照原題！</strong>
+        </p>
+        <div class="unit-tier-grid" style="${tiers.length === 2 ? "grid-template-columns:repeat(2,1fr)" : ""}">${colsHtml}</div>
+      </div>
+    `;
+
+    // Bind subject switcher inside modal
+    els.unitModalBody.querySelectorAll("[data-modal-subj]").forEach(b => {
+      b.addEventListener("click", () => {
+        state.subjectId = b.dataset.modalSubj;
+        const ns = getSubject();
+        if (!ns.groups.includes(state.tier)) state.tier = "全體";
+        state.unit = "all"; state.ability = "all"; state.selectedQ = null;
+        renderAll();
+        openUnitModal();
+      });
+    });
+
+    // Bind jump to specific question
+    els.unitModalBody.querySelectorAll("[data-jump-q]").forEach(el => {
+      el.addEventListener("click", () => {
+        state.tier = el.dataset.jumpTier;
+        state.unit = el.dataset.jumpUnit;
+        state.quickFilter = "all";
+        state.ability = "all";
+        state.search = "";
+        els.searchInput.value = "";
+        els.chipGroup.querySelectorAll(".chip").forEach(c => c.classList.toggle("active", c.dataset.filter === "all"));
+        state.selectedQ = Number(el.dataset.jumpQ);
+        state.viewingPageOffset = 0;
+        els.unitModal.classList.remove("open");
+        renderAll();
+      });
+    });
+
+    // Bind filter unit button
+    els.unitModalBody.querySelectorAll("[data-filter-unit]").forEach(el => {
+      el.addEventListener("click", () => {
+        state.tier = el.dataset.filterTier;
+        state.unit = el.dataset.filterUnit;
+        state.quickFilter = "all";
+        state.ability = "all";
+        state.search = "";
+        els.searchInput.value = "";
+        els.chipGroup.querySelectorAll(".chip").forEach(c => c.classList.toggle("active", c.dataset.filter === "all"));
+        state.selectedQ = null;
+        els.unitModal.classList.remove("open");
+        renderAll();
+      });
+    });
+
+    els.unitModal.classList.add("open");
+  }
+
   function openTrendModal() {
     const subj = getSubject();
     let html = `<p style="font-size:13.5px;color:#475569;margin-bottom:12px">
       以下為 <strong>南崗國中（084502）113–115 三年各科分項能力通過率與全國差異</strong>。紅底標示為 115 年低於全國超過 5% 或落差擴大的優先關注項目：
     </p>`;
-
-    html += `<table class="data-table">
-      <thead>
-        <tr>
-          <th>科目</th><th>分項能力</th>
-          <th>113 差異</th><th>114 差異</th>
-          <th>115 本校</th><th>115 全國</th><th>115 差異</th>
-          <th>較 114 變化</th>
-        </tr>
-      </thead><tbody>`;
-
+    html += `<table class="data-table"><thead><tr>
+      <th>科目</th><th>分項能力</th><th>113 差異</th><th>114 差異</th>
+      <th>115 本校</th><th>115 全國</th><th>115 差異</th><th>較 114 變化</th>
+    </tr></thead><tbody>`;
     for (const s of DATA.subjects) {
-      const rows = DATA.abilityTrends[s.name] || [];
-      rows.forEach(r => {
+      (DATA.abilityTrends[s.name] || []).forEach(r => {
         const isCurrent = s.id === subj.id;
         const diffCls = r.y115Diff <= -0.05 ? "neg-cell" : (r.y115Diff >= 0.02 ? "pos-cell" : "");
         const d14Cls = r.delta114 <= -0.03 ? "neg-cell" : (r.delta114 >= 0.03 ? "pos-cell" : "");
         html += `<tr style="${isCurrent ? "background:#eff6ff" : ""}">
-          <td>${s.name}</td>
-          <td>${r.ability}</td>
+          <td>${s.name}</td><td>${r.ability}</td>
           <td>${r.y113Diff > 0 ? "+" : ""}${r.y113Diff}</td>
           <td>${r.y114Diff > 0 ? "+" : ""}${r.y114Diff}</td>
-          <td>${fmtPct(r.y115School)}</td>
-          <td>${fmtPct(r.y115Nat)}</td>
+          <td>${fmtPct(r.y115School)}</td><td>${fmtPct(r.y115Nat)}</td>
           <td class="${diffCls}">${r.y115Diff > 0 ? "+" : ""}${r.y115Diff}</td>
           <td class="${d14Cls}">${r.delta114 > 0 ? "+" : ""}${r.delta114}</td>
         </tr>`;
@@ -460,7 +574,6 @@
     els.trendModal.classList.add("open");
   }
 
-  // Modal: Printable PLC Co-Planning Worksheet (Top 5 of current Subject x Tier)
   function openPlcModal() {
     const subj = getSubject();
     const top5 = getFilteredQuestions().slice(0, 5);
@@ -470,7 +583,7 @@
         <tr>
           <td style="font-weight:800;text-align:center">${idx + 1}</td>
           <td style="font-weight:800;text-align:center">第 ${q.q} 題<br><span style="font-size:11px;color:#059669">答 (${q.ans})</span></td>
-          <td style="text-align:left"><strong>[${q.ability}]</strong><br>${q.objective}</td>
+          <td style="text-align:left"><strong>[${q.unit || q.ability}]</strong><br>${q.objective}</td>
           <td style="text-align:center;color:#dc2626;font-weight:800">${g.misPct}%<br><span style="font-size:11px;color:#64748b">(${g.misN}人)</span></td>
           <td style="text-align:center"><strong>(${g.topDistOpt}) ${g.topDistPct}%</strong><br><span style="font-size:11px">${g.pattern}</span></td>
           <td style="text-align:left;height:68px;vertical-align:top;color:#94a3b8;font-size:11.5px">學生為何選 (${g.topDistOpt})？<br><br>教學／段考對策：</td>
@@ -493,12 +606,9 @@
         <table class="data-table">
           <thead>
             <tr>
-              <th style="width:42px">#</th>
-              <th style="width:74px">題號</th>
-              <th style="width:240px">分項能力與評量目標</th>
-              <th style="width:82px">迷思比例</th>
-              <th style="width:110px">最大誘答</th>
-              <th>領域共備診斷紀錄（迷思成因與教學／命題對策）</th>
+              <th style="width:42px">#</th><th style="width:74px">題號</th>
+              <th style="width:240px">單元主題與評量目標</th><th style="width:82px">迷思比例</th>
+              <th style="width:110px">最大誘答</th><th>領域共備診斷紀錄（迷思成因與教學／命題對策）</th>
             </tr>
           </thead>
           <tbody>${rowsHtml}</tbody>
@@ -517,51 +627,32 @@
       state.quickFilter = chip.dataset.filter;
       els.chipGroup.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
       chip.classList.add("active");
-      renderList();
-      renderDetail();
+      renderList(); renderDetail();
     });
   });
 
-  els.abilitySelect.addEventListener("change", () => {
-    state.ability = els.abilitySelect.value;
-    renderList();
-    renderDetail();
-  });
+  els.unitSelect.addEventListener("change", () => { state.unit = els.unitSelect.value; renderList(); renderDetail(); });
+  els.abilitySelect.addEventListener("change", () => { state.ability = els.abilitySelect.value; renderList(); renderDetail(); });
+  els.sortSelect.addEventListener("change", () => { state.sortBy = els.sortSelect.value; renderList(); renderDetail(); });
+  els.searchInput.addEventListener("input", () => { state.search = els.searchInput.value; renderList(); renderDetail(); });
 
-  els.sortSelect.addEventListener("change", () => {
-    state.sortBy = els.sortSelect.value;
-    renderList();
-    renderDetail();
-  });
-
-  els.searchInput.addEventListener("input", () => {
-    state.search = els.searchInput.value;
-    renderList();
-    renderDetail();
-  });
-
+  document.getElementById("btnUnits").addEventListener("click", openUnitModal);
   document.getElementById("btnTrends").addEventListener("click", openTrendModal);
   document.getElementById("btnPlc").addEventListener("click", openPlcModal);
   document.getElementById("btnGuide").addEventListener("click", () => els.guideModal.classList.add("open"));
 
-  // Close modals
   document.querySelectorAll(".modal-backdrop").forEach(m => {
     m.addEventListener("click", (e) => {
-      if (e.target === m || e.target.classList.contains("close-btn")) {
-        m.classList.remove("open");
-      }
+      if (e.target === m || e.target.classList.contains("close-btn")) m.classList.remove("open");
     });
   });
-
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-      document.querySelectorAll(".modal-backdrop.open").forEach(m => m.classList.remove("open"));
-    }
+    if (e.key === "Escape") document.querySelectorAll(".modal-backdrop.open").forEach(m => m.classList.remove("open"));
   });
 
   function renderAll() {
     renderSubjectTabs();
-    renderTierAndAbilities();
+    renderTierAndFilters();
     renderKPIs();
     renderList();
     renderDetail();
